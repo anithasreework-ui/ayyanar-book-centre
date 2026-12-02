@@ -1,3 +1,6 @@
+import logging
+from sqlalchemy import text
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse
@@ -12,7 +15,11 @@ from routers import (
     settings, payment, advertisements
 )
 
-models.Base.metadata.create_all(bind=engine)
+logger = logging.getLogger("uvicorn.error")
+try:
+    models.Base.metadata.create_all(bind=engine)
+except Exception as e:
+    logger.error(f"Database not reachable at startup: {e}")
 
 app = FastAPI(title="Ayyanar Book Centre API")
 
@@ -76,3 +83,14 @@ def ping():
         "shop": "Ayyanar Book Centre",
         "location": "Dindigul, Tamil Nadu"
     }
+
+
+@app.get("/health/db")
+def health_db():
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return {"database": "ok"}
+    except Exception as e:
+        logging.getLogger("uvicorn.error").error(f"DB health check failed: {e}")
+        return JSONResponse(status_code=503, content={"database": "down"})
