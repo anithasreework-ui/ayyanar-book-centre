@@ -3,7 +3,6 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import { getProductById, getRecommendations } from '../services/api';
 import ProductCard from '../components/ProductCard';
-import ImageGallery from '../components/ImageGallery';
 
 const API = 'https://ayyanar-book-centre-1.onrender.com';
 
@@ -15,6 +14,7 @@ const ProductDetail = () => {
   const [recommendations, setRecommendations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [added, setAdded] = useState(false);
+  const [selectedImage, setSelectedImage] = useState('');
 
   useEffect(() => {
     if (!id) return;
@@ -109,7 +109,43 @@ const ProductDetail = () => {
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col md:flex-row gap-8">
         {/* Photos */}
         <div className="w-full md:w-96 flex-shrink-0">
-          <ImageGallery images={galleryImages} alt={product.name} />
+          {galleryImages.length > 0 ? (
+            <div>
+              <img
+                src={selectedImage || galleryImages[0]}
+                alt={product.name}
+                className="w-full h-96 object-cover rounded-xl border border-gray-100"
+              />
+              {galleryImages.length > 1 && (
+                <div className="grid grid-cols-4 gap-2 mt-3">
+                  {galleryImages.map((image, index) => (
+                    <button
+                      key={`${image}-${index}`}
+                      type="button"
+                      onClick={() => setSelectedImage(image)}
+                      className="rounded-lg overflow-hidden border-2"
+                      style={{
+                        borderColor:
+                          (selectedImage || galleryImages[0]) === image
+                            ? '#1a4a2e'
+                            : 'transparent',
+                      }}
+                    >
+                      <img
+                        src={image}
+                        alt={`${product.name} ${index + 1}`}
+                        className="w-full h-20 object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="w-full h-96 rounded-xl bg-gray-100 flex items-center justify-center text-gray-400">
+              No image available
+            </div>
+          )}
         </div>
 
         {/* Details */}

@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse
+from backend.routers import product_images
 from database import engine
 import models
 from collections import defaultdict
@@ -58,6 +59,7 @@ app.include_router(excel_upload.router)
 app.include_router(settings.router)
 app.include_router(payment.router)
 app.include_router(advertisements.router)
+app.include_router(product_images.router)
 
 
 @app.get("/")
