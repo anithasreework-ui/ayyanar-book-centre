@@ -51,12 +51,39 @@ const CATEGORIES = [
     icon: '🏭', desc: 'Schools & Colleges' },
 ];
 
+// Turns normal YouTube / Drive links into embeddable ones
+const toEmbedUrl = (url: string): string => {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'https:') return '';
+    const host = u.hostname.replace('www.', '');
+    if (host === 'youtube.com' || host === 'm.youtube.com') {
+      if (u.pathname.startsWith('/embed/')) return url;
+      if (u.pathname.startsWith('/shorts/')) {
+        return `https://www.youtube.com/embed/${u.pathname.split('/')[2]}`;
+      }
+      const v = u.searchParams.get('v');
+      return v ? `https://www.youtube.com/embed/${v}` : '';
+    }
+    if (host === 'youtu.be') {
+      return `https://www.youtube.com/embed/${u.pathname.slice(1)}`;
+    }
+    if (host === 'drive.google.com') {
+      const m = u.pathname.match(/\/file\/d\/([^/]+)/);
+      return m ? `https://drive.google.com/file/d/${m[1]}/preview` : '';
+    }
+    return url;
+  } catch {
+    return '';
+  }
+};
+
 const Home = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [settings, setSettings] = useState<any>({
     shop_name: 'Ayyanar Book Centre',
-    phone: '+91 9894235330',
+    phone: '+91 9486208869',
     email: 'ayyanarbookcentredgl1@gmail.com',
     shop_address: '14, Dudley School Building, AMC Road, Dindigul',
     working_hours: 'Monday to Saturday, 9:00 AM to 9:00 PM',
@@ -65,6 +92,13 @@ const Home = () => {
     branch_2_name: '',
   });
   const navigate = useNavigate();
+  const [ads, setAds] = useState<any[]>([]);
+  const [adIndex, setAdIndex] = useState(0);
+
+  const imageAds = ads.filter((a: any) => a.type === 'image' && a.media_url);
+  const videoAds = ads.filter(
+    (a: any) => a.type === 'video' && toEmbedUrl(a.media_url)
+  );
 
   useEffect(() => {
     getProducts()
@@ -74,7 +108,21 @@ const Home = () => {
     axios.get(`${API}/settings/public`)
       .then((res) => { if (res.data) setSettings(res.data); })
       .catch(() => {});
+
+    axios
+      .get(`${API}/advertisements/public`)
+      .then((res) => setAds(res.data || []))
+      .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (imageAds.length < 2) return;
+    const t = setInterval(
+      () => setAdIndex((i) => (i + 1) % imageAds.length),
+      5000
+    );
+    return () => clearInterval(t);
+  }, [imageAds.length]);
 
   return (
     <div style={{ background: '#faf9f7', minHeight: '100vh',
@@ -132,7 +180,7 @@ const Home = () => {
                 <span style={{ color: '#d4a853', fontSize: '11px',
                   letterSpacing: '3px', fontFamily: 'sans-serif',
                   textTransform: 'uppercase' }}>
-                  Est. 1985.Dindigul, Tamil Nadu
+                  Est. 1985 · Dindigul, Tamil Nadu
                 </span>
               </div>
 
@@ -178,7 +226,7 @@ const Home = () => {
               {' '}14, Dudley School Building, AMC Road,
               Dindigul — 624001
               {' '}<span style={{ color: '#d4a853' }}>&#9679;</span>
-              {' '}{settings.phone || '+91 9894235330'}
+              {' '}{settings.phone || '+91 9486208869'}
             </p>
           </div>
 
@@ -229,6 +277,160 @@ const Home = () => {
           </div>
         </div>
       </div>
+
+      {/* ===== IMAGE ADS ===== */}
+      {imageAds.length > 0 && (
+        <div
+          style={{
+            position: 'relative',
+            width: '100%',
+            height: 'clamp(160px, 28vw, 340px)',
+            overflow: 'hidden',
+            background: '#0f2d1a',
+          }}
+        >
+          {imageAds.map((ad: any, i: number) => (
+            <div
+              key={ad.id}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                opacity: i === adIndex % imageAds.length ? 1 : 0,
+                transition: 'opacity 0.8s ease',
+                pointerEvents: i === adIndex % imageAds.length ? 'auto' : 'none',
+              }}
+            >
+              <img
+                src={ad.media_url}
+                alt={ad.title || 'Advertisement'}
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                onError={(e: any) => {
+                  e.target.style.display = 'none';
+                }}
+              />
+              {(ad.title || ad.content) && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    padding: '28px 24px 18px',
+                    background:
+                      'linear-gradient(to top, rgba(0,0,0,0.65), transparent)',
+                  }}
+                >
+                  {ad.title && (
+                    <p style={{ color: '#fff', fontSize: '20px', fontWeight: 700, margin: 0 }}>
+                      {ad.title}
+                    </p>
+                  )}
+                  {ad.content && (
+                    <p
+                      style={{
+                        color: 'rgba(255,255,255,0.85)',
+                        fontSize: '13px',
+                        margin: '4px 0 0',
+                        fontFamily: 'sans-serif',
+                      }}
+                    >
+                      {ad.content}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
+
+          {imageAds.length > 1 && (
+            <div
+              style={{
+                position: 'absolute',
+                bottom: '10px',
+                right: '16px',
+                display: 'flex',
+                gap: '6px',
+              }}
+            >
+              {imageAds.map((_: any, i: number) => (
+                <button
+                  key={i}
+                  onClick={() => setAdIndex(i)}
+                  aria-label={`Show ad ${i + 1}`}
+                  style={{
+                    width: '9px',
+                    height: '9px',
+                    borderRadius: '50%',
+                    border: 'none',
+                    padding: 0,
+                    cursor: 'pointer',
+                    background:
+                      i === adIndex % imageAds.length
+                        ? '#d4a853'
+                        : 'rgba(255,255,255,0.55)',
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ===== VIDEO ADS ===== */}
+      {videoAds.length > 0 && (
+        <div style={{ background: '#f4f1ea', padding: '28px 24px' }}>
+          <div
+            style={{
+              maxWidth: '900px',
+              margin: '0 auto',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+              gap: '20px',
+            }}
+          >
+            {videoAds.map((ad: any) => (
+              <div key={ad.id}>
+                {ad.title && (
+                  <p
+                    style={{
+                      fontFamily: 'sans-serif',
+                      fontWeight: 700,
+                      color: '#1a4a2e',
+                      margin: '0 0 8px',
+                    }}
+                  >
+                    {ad.title}
+                  </p>
+                )}
+                <div
+                  style={{
+                    position: 'relative',
+                    paddingBottom: '56.25%',
+                    height: 0,
+                    borderRadius: '10px',
+                    overflow: 'hidden',
+                    background: '#000',
+                  }}
+                >
+                  <iframe
+                    src={toEmbedUrl(ad.media_url)}
+                    title={ad.title || 'Video'}
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      width: '100%',
+                      height: '100%',
+                      border: 'none',
+                    }}
+                    allow="accelerometer; encrypted-media; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ===== FEATURES BAR ===== */}
       <div style={{
@@ -654,7 +856,7 @@ const Home = () => {
               <div style={{ display: 'flex', flexDirection: 'column',
                 gap: '6px' }}>
                 {[
-                  settings.phone || '+91 9894235330',
+                  settings.phone || '+91 9486208869',
                   settings.email ||
                     'ayyanarbookcentredgl1@gmail.com',
                   settings.instagram || '@ayyanarbookcentre',

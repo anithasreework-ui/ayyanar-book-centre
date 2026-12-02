@@ -104,6 +104,7 @@ const Wholesale = () => {
             </h2>
             <ul className="space-y-2 text-sm text-gray-700">
               {[
+                'Credit bill facility for approved schools, colleges & regular buyers',
                 'MOU agreements available for schools & colleges',
                 'Bulk discount on all categories',
                 'State Board & CBSE textbooks available',
