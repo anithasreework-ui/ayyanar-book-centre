@@ -112,6 +112,7 @@ const Wholesale = () => {
                 'Teacher training materials',
                 'Dedicated customer support',
                 'Worldwide delivery available',
+                'Credit Bill Facility — Credit billing available for approved schools, colleges, libraries and regular bulk buyers. Contact us to set up your credit account.',
               ].map((item) => (
                 <li key={item}
                   className="flex items-center gap-2">
