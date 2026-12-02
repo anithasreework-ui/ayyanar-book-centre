@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import ImageUploader from '../components/ImageUploader';
 
 const API = 'https://ayyanar-book-centre-1.onrender.com';
 
@@ -1881,25 +1882,29 @@ const Admin = () => {
                   </select>
                 </div>
 
-                {(newAd.type === 'image' ||
-                  newAd.type === 'video') && (
+                {newAd.type === 'image' && (
+                  <ImageUploader
+                    images={newAd.media_url ? [newAd.media_url] : []}
+                    onChange={(imgs) => setNewAd({ ...newAd, media_url: imgs[0] || '' })}
+                    folder="ads"
+                    max={1}
+                    label="Banner image (wide image works best, e.g. 1600 × 400)"
+                  />
+                )}
+
+                {newAd.type === 'video' && (
                   <div>
-                    <label className="text-sm font-medium
-                                     text-gray-700 block mb-1">
-                      {newAd.type === 'image'
-                        ? 'Image URL'
-                        : 'Video URL (YouTube/Drive)'}
+                    <label className="text-sm font-medium text-gray-700 block mb-1">
+                      YouTube embed link
                     </label>
-                    <input type="text"
-                      value={newAd.media_url}
-                      onChange={(e) => setNewAd({
-                        ...newAd, media_url: e.target.value
-                      })}
-                      placeholder="https://..."
-                      className="w-full border rounded-lg px-3 py-2
-                                 text-sm focus:outline-none
-                                 focus:border-green-500"
-                    />
+                    <input type="text" value={newAd.media_url}
+                      onChange={(e) => setNewAd({ ...newAd, media_url: e.target.value })}
+                      placeholder="https://www.youtube.com/embed/VIDEO_ID"
+                      className="w-full border rounded-lg px-3 py-2 text-sm
+                                 focus:outline-none focus:border-green-500" />
+                    <p className="text-xs text-gray-400 mt-1">
+                      YouTube → Share → Embed → copy the link inside src="..."
+                    </p>
                   </div>
                 )}
 
