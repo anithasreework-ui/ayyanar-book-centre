@@ -1,25 +1,38 @@
-import  { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import axios from 'axios';
 import { getProductById, getRecommendations } from '../services/api';
 import ProductCard from '../components/ProductCard';
+import ImageGallery from '../components/ImageGallery';
+
+const API = 'https://ayyanar-book-centre-1.onrender.com';
 
 const ProductDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [product, setProduct] = useState<any>(null);
-  const [recommendations, setRecommendations] = useState([]);
+  const [images, setImages] = useState<string[]>([]);
+  const [recommendations, setRecommendations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [added, setAdded] = useState(false);
 
   useEffect(() => {
     if (!id) return;
+    setLoading(true);
     getProductById(Number(id))
       .then((res) => {
         setProduct(res.data);
         return getRecommendations(Number(id));
       })
       .then((res) => setRecommendations(res.data.recommendations || []))
+      .catch(() => {})
       .finally(() => setLoading(false));
+
+    // All photos of this product (falls back to the main image)
+    axios
+      .get(`${API}/product-images/${id}`)
+      .then((r) => setImages(r.data.images || []))
+      .catch(() => setImages([]));
   }, [id]);
 
   const addToCart = () => {
@@ -31,6 +44,7 @@ const ProductDetail = () => {
       cart.push({ ...product, quantity: 1 });
     }
     localStorage.setItem('cart', JSON.stringify(cart));
+    window.dispatchEvent(new Event('cartUpdated'));
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
   };
@@ -50,7 +64,8 @@ const ProductDetail = () => {
         <p className="text-gray-500 text-lg">Product not found!</p>
         <button
           onClick={() => navigate('/products')}
-          className="mt-4 bg-blue-800 text-white px-6 py-2 rounded-lg"
+          className="mt-4 text-white px-6 py-2 rounded-lg"
+          style={{ background: '#1a4a2e' }}
         >
           Back to Products
         </button>
@@ -58,25 +73,52 @@ const ProductDetail = () => {
     );
   }
 
+  const galleryImages =
+    images.length > 0
+      ? images
+      : product.image_url
+      ? [product.image_url]
+      : [];
+
+  const hasDiscount = product.mrp && product.mrp > product.price;
+  const discountPct = hasDiscount
+    ? Math.round(((product.mrp - product.price) / product.mrp) * 100)
+    : 0;
+  const inStock = product.stock_qty > 0;
+
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
-      <button
-        onClick={() => navigate('/products')}
-        className="text-blue-700 hover:underline text-sm mb-6 flex items-center gap-1"
-      >
-        Back to Products
-      </button>
+      {/* Breadcrumb */}
+      <p className="text-sm text-gray-500 mb-5">
+        <Link to="/" className="hover:underline">Home</Link>
+        {' / '}
+        <Link to="/products" className="hover:underline">Products</Link>
+        {product.category && (
+          <>
+            {' / '}
+            <Link
+              to={`/products?category=${product.category}`}
+              className="hover:underline"
+            >
+              {String(product.category).replace(/_/g, ' ')}
+            </Link>
+          </>
+        )}
+      </p>
 
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col md:flex-row gap-8">
-        <img
-          src={product.image_url || 'https://via.placeholder.com/300'}
-          alt={product.name}
-          className="w-full md:w-64 h-72 object-cover rounded-xl flex-shrink-0"
-        />
+        {/* Photos */}
+        <div className="w-full md:w-96 flex-shrink-0">
+          <ImageGallery images={galleryImages} alt={product.name} />
+        </div>
 
+        {/* Details */}
         <div className="flex-1">
-          <span className="text-xs bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-medium">
-            {product.category}
+          <span
+            className="text-xs px-3 py-1 rounded-full font-medium"
+            style={{ background: '#e8f3ec', color: '#1a4a2e' }}
+          >
+            {String(product.category).replace(/_/g, ' ')}
           </span>
 
           <h1 className="text-2xl font-bold text-gray-800 mt-3 mb-2">
@@ -87,12 +129,24 @@ const ProductDetail = () => {
             {product.description || 'No description available.'}
           </p>
 
-          <p className="text-4xl font-bold text-green-600 mb-2">
-            Rs.{product.price}
-          </p>
+          <div className="flex items-end gap-3 mb-2 flex-wrap">
+            <p className="text-4xl font-bold" style={{ color: '#1a4a2e' }}>
+              Rs.{product.price}
+            </p>
+            {hasDiscount && (
+              <>
+                <p className="text-lg text-gray-400 line-through">
+                  Rs.{product.mrp}
+                </p>
+                <span className="bg-red-100 text-red-600 text-sm font-bold px-2 py-0.5 rounded-full">
+                  {discountPct}% OFF
+                </span>
+              </>
+            )}
+          </div>
 
           <p className="text-sm mb-6">
-            {product.stock_qty > 0 ? (
+            {inStock ? (
               <span className="text-green-600 font-medium">
                 In Stock ({product.stock_qty} available)
               </span>
@@ -104,31 +158,32 @@ const ProductDetail = () => {
           <div className="flex gap-3 flex-wrap">
             <button
               onClick={addToCart}
-              disabled={product.stock_qty === 0}
-              className={`px-8 py-3 rounded-xl font-bold transition-all ${
-                added
-                  ? 'bg-green-500 text-white'
-                  : 'bg-blue-800 text-white hover:bg-blue-700'
-              } disabled:bg-gray-300`}
+              disabled={!inStock}
+              className="px-8 py-3 rounded-xl font-bold text-white transition-all disabled:bg-gray-300"
+              style={{ background: inStock ? (added ? '#16a34a' : '#1a4a2e') : undefined }}
             >
               {added ? 'Added to Cart!' : 'Add to Cart'}
             </button>
 
             <button
-              onClick={() => { addToCart(); navigate('/cart'); }}
-              disabled={product.stock_qty === 0}
-              className="px-8 py-3 rounded-xl font-bold border-2 border-blue-800 text-blue-800 hover:bg-blue-50 transition-all disabled:border-gray-300 disabled:text-gray-300"
+              onClick={() => {
+                addToCart();
+                navigate('/cart');
+              }}
+              disabled={!inStock}
+              className="px-8 py-3 rounded-xl font-bold border-2 transition-all disabled:border-gray-300 disabled:text-gray-300"
+              style={inStock ? { borderColor: '#1a4a2e', color: '#1a4a2e' } : {}}
             >
               Buy Now
             </button>
           </div>
 
-          <div className="mt-6 bg-gray-50 rounded-xl p-4 space-y-2">
+          <div className="mt-6 rounded-xl p-4 space-y-2" style={{ background: '#f7f5ef' }}>
             <p className="text-sm text-gray-600">
-              Free delivery on orders above Rs.500
+              Free delivery for orders under 1 kg across India
             </p>
             <p className="text-sm text-gray-600">
-              Store pickup available at Dindigul
+              Store pickup available at Dindigul — no delivery charge
             </p>
             <p className="text-sm text-gray-600">
               Worldwide delivery available

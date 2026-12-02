@@ -110,6 +110,8 @@ def update_product(
     for key, value in data.items():
         if hasattr(product, key):
             setattr(product, key, value)
+        product.last_updated_by = admin.name
+        product.last_updated_at = datetime.datetime.utcnow()
     db.commit()
     return {"message": f"Product #{product_id} updated!"}
 
