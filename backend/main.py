@@ -4,7 +4,6 @@ from sqlalchemy import text
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse
-from backend.routers import product_images
 from database import engine
 import models
 from collections import defaultdict
@@ -12,7 +11,8 @@ import time
 from routers import (
     auth, products, chatbot, recommend,
     admin, orders, wholesale, excel_upload,
-    settings, payment, advertisements
+    settings, payment, advertisements,
+    uploads, product_images, order_changes
 )
 
 logger = logging.getLogger("uvicorn.error")
@@ -66,7 +66,9 @@ app.include_router(excel_upload.router)
 app.include_router(settings.router)
 app.include_router(payment.router)
 app.include_router(advertisements.router)
+app.include_router(uploads.router)
 app.include_router(product_images.router)
+app.include_router(order_changes.router)
 
 
 @app.get("/")

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import OrderActions from '../components/OrderActions';
 
 const API = 'https://ayyanar-book-centre-1.onrender.com';
 
@@ -31,6 +32,34 @@ const MyOrders = () => {
       .catch(() => setOrders([]))
       .finally(() => setLoading(false));
   }, []);
+
+  const handleOrdersReload = () => {
+    setLoading(true);
+    axios.get(`${API}/orders/my-orders`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+      .then((res) => setOrders(res.data))
+      .catch(() => setOrders([]))
+      .finally(() => setLoading(false));
+  };
+
+  const reloadOrders = async () => {
+    if (!token) {
+      navigate('/login');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await axios.get(`${API}/orders/my-orders`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setOrders(res.data);
+    } catch {
+      setOrders([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -92,6 +121,8 @@ const MyOrders = () => {
                 </span>
               </div>
             </div>
+
+            <OrderActions order={order} onChanged={reloadOrders} />
 
             {/* Delivery Type */}
             <div className="flex items-center gap-2 mb-3">
@@ -165,6 +196,7 @@ const MyOrders = () => {
                 🛍️ Shop Again
               </button>
             </div>
+
           </div>
         ))}
       </div>

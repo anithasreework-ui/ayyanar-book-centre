@@ -203,12 +203,66 @@ const Terms = () => {
               'Tamil Nadu delivery: 2–3 business days',
               'Other states: 4–7 business days',
               'International: 10–20 business days',
-              'Cancellation: Contact within 24 hours',
+              'You can edit address and phone only until your order is confirmed',
+              'You can cancel until your order is packed',
               'Wholesale orders: Contact us for pricing',
               'All orders verified before dispatch',
             ].map(item => (
               <li key={item}>{item}</li>
             ))}
+          </ul>
+        </div>
+
+        {/* Changes & Cancellation */}
+        <div style={{
+          background: '#fff', borderRadius: '16px',
+          padding: '24px', border: '1px solid #e8e4df',
+          boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
+        }}>
+          <h2 style={{
+            fontSize: '18px', fontWeight: '700',
+            margin: '0 0 16px', color: '#1a1a1a',
+          }}>
+            ✏️ Changing or Cancelling Your Order
+          </h2>
+
+          <table style={{
+            width: '100%', fontSize: '13px',
+            borderCollapse: 'collapse', marginBottom: '12px',
+          }}>
+            <thead>
+              <tr style={{ background: '#f0f7f4' }}>
+                {['Order status', 'Edit address / phone', 'Cancel'].map((h) => (
+                  <th key={h} style={{
+                    textAlign: 'left', padding: '8px 10px', color: '#1a4a2e',
+                  }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ['Pending (just placed)', 'Yes', 'Yes'],
+                ['Confirmed', 'No', 'Yes'],
+                ['Packed', 'No', 'No'],
+                ['Shipped / Delivered', 'No', 'No'],
+              ].map((row) => (
+                <tr key={row[0]} style={{ borderTop: '1px solid #e8e4df' }}>
+                  <td style={{ padding: '8px 10px', fontWeight: '500' }}>{row[0]}</td>
+                  <td style={{ padding: '8px 10px' }}>{row[1]}</td>
+                  <td style={{ padding: '8px 10px' }}>{row[2]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <ul style={{
+            color: '#374151', fontSize: '14px',
+            paddingLeft: '16px', lineHeight: '1.9', margin: 0,
+          }}>
+            <li>Go to <strong>My Orders</strong> and use the Edit or Cancel button on your order.</li>
+            <li>Please check your address and phone number carefully before placing the order.</li>
+            <li>For prepaid (online) orders that are cancelled, the refund is processed by our team. Please contact us for the refund status.</li>
+            <li>Once an order is packed or shipped, changes are not possible. Call +91 9486208869 for help.</li>
           </ul>
         </div>
 

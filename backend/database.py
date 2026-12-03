@@ -1,5 +1,16 @@
 from sqlalchemy import create_engine, text
-from sqlalchemy.orm import sessionmaker, DeclarativeBase
+from sqlalchemy.orm import sessionmaker
+
+try:
+    from sqlalchemy.orm import DeclarativeBase
+
+    class Base(DeclarativeBase):
+        pass
+except ImportError:
+    from sqlalchemy.orm import declarative_base
+
+    Base = declarative_base()
+
 import os
 from dotenv import load_dotenv
 
@@ -28,10 +39,6 @@ SessionLocal = sessionmaker(
     autoflush=False,
     bind=engine
 )
-
-
-class Base(DeclarativeBase):
-    pass
 
 
 def get_db():
