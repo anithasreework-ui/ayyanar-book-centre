@@ -43,6 +43,20 @@ checkAndRefreshToken();
 // Check every 6 hours
 setInterval(checkAndRefreshToken, 6 * 60 * 60 * 1000);
 
+const warmBackend = async () => {
+  try {
+    await axios.get(`${BASE_URL}/ping`, {
+      timeout: 60000,
+      headers: { 'Cache-Control': 'no-cache' },
+    });
+  } catch {
+    // The next customer request or the next warm-up ping can retry it.
+  }
+};
+
+warmBackend();
+setInterval(warmBackend, 14 * 60 * 1000);
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />
