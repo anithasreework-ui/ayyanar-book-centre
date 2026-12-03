@@ -96,3 +96,12 @@ def health_db():
     except Exception as e:
         logging.getLogger("uvicorn.error").error(f"DB health check failed: {e}")
         return JSONResponse(status_code=503, content={"database": "down"})
+
+
+@app.get("/health/storage")
+def health_storage():
+    return {
+        "configured": bool(uploads.SUPABASE_URL and uploads.SUPABASE_KEY),
+        "supabase_url": bool(uploads.SUPABASE_URL),
+        "supabase_key": bool(uploads.SUPABASE_KEY),
+    }
