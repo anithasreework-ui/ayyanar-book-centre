@@ -312,6 +312,8 @@ const Admin = () => {
     mrp: '', category: '', subcategory: '',
     stock_qty: '', image_url: '',
   });
+  const [newImages, setNewImages] = useState<string[]>([]);
+  const [editImages, setEditImages] = useState<string[]>([]);
   const [newAd, setNewAd] = useState({
     title: '', content: '', type: 'text',
     media_url: '', is_active: true, sort_order: 0,
@@ -462,40 +464,64 @@ const Admin = () => {
   };
 
   const addProduct = async () => {
-    if (!newProduct.name || !newProduct.price ||
-        !newProduct.category) {
+    if (!newProduct.name || !newProduct.price || !newProduct.category) {
       alert('Name, price and category are required!');
       return;
     }
     try {
-      await axios.post(
+      const created = await axios.post(
         `${API}/admin/products`,
         {
           name: newProduct.name,
           description: newProduct.description,
           price: parseFloat(newProduct.price),
-          mrp: newProduct.mrp
-            ? parseFloat(newProduct.mrp)
-            : null,
+          mrp: newProduct.mrp ? parseFloat(newProduct.mrp) : null,
           category: newProduct.category,
           subcategory: newProduct.subcategory,
           stock_qty: parseInt(newProduct.stock_qty) || 0,
-          image_url: newProduct.image_url,
+          image_url: newImages[0] || '',
         },
         { headers }
       );
+
+      if (newImages.length > 0) {
+        let newId = created.data?.id ?? created.data?.product?.id ?? created.data?.product_id;
+        if (!newId) {
+          const list = await axios.get(`${API}/products/`);
+          const match = list.data
+            .filter((p: any) => p.name === newProduct.name)
+            .sort((a: any, b: any) => b.id - a.id)[0];
+          newId = match?.id;
+        }
+        if (newId) {
+          await axios.put(
+            `${API}/product-images/${newId}`,
+            { images: newImages },
+            { headers }
+          );
+        }
+      }
+
       alert('✅ Product added!');
       setNewProduct({
-        name: '', description: '', price: '',
-        mrp: '', category: '', subcategory: '',
-        stock_qty: '', image_url: '',
+        name: '', description: '', price: '', mrp: '',
+        category: '', subcategory: '', stock_qty: '', image_url: '',
       });
-      // Refresh products
+      setNewImages([]);
       fetchStats();
       setActiveTab('products');
     } catch {
       alert('Failed to add product!');
     }
+  };
+
+  const openEdit = async (p: any) => {
+    setEditProduct(p);
+    setEditImages(p.image_url ? [p.image_url] : []);
+    try {
+      const res = await axios.get(`${API}/product-images/${p.id}`);
+      setEditImages(res.data.images || []);
+    } catch { }
   };
 
   const saveEditProduct = async () => {
@@ -506,16 +532,19 @@ const Admin = () => {
         {
           name: editProduct.name,
           price: parseFloat(editProduct.price),
-          mrp: editProduct.mrp
-            ? parseFloat(editProduct.mrp)
-            : null,
+          mrp: editProduct.mrp ? parseFloat(editProduct.mrp) : null,
           stock_qty: parseInt(editProduct.stock_qty),
           category: editProduct.category,
           subcategory: editProduct.subcategory,
           description: editProduct.description,
-          image_url: editProduct.image_url,
+          image_url: editImages[0] || '',
           is_available: editProduct.is_available,
         },
+        { headers }
+      );
+      await axios.put(
+        `${API}/product-images/${editProduct.id}`,
+        { images: editImages },
         { headers }
       );
       alert('✅ Product updated!');
@@ -1145,8 +1174,6 @@ const Admin = () => {
                         type: 'number' },
                       { key: 'subcategory',
                         label: 'Sub Category', type: 'text' },
-                      { key: 'image_url', label: 'Image URL',
-                        type: 'text' },
                     ].map((f) => (
                       <div key={f.key}>
                         <label className="text-sm font-medium
@@ -1208,22 +1235,13 @@ const Admin = () => {
                     )}
 
                     {/* Image Preview */}
-                    {editProduct.image_url && (
-                      <div>
-                        <p className="text-sm font-medium
-                                      text-gray-700 mb-1">
-                          Image Preview
-                        </p>
-                        <img src={editProduct.image_url}
-                          alt="Preview"
-                          className="w-20 h-20 object-cover
-                                     rounded-lg border"
-                          onError={(e: any) => {
-                            e.target.style.display = 'none';
-                          }}
-                        />
-                      </div>
-                    )}
+                    <ImageUploader
+                      images={editImages}
+                      onChange={setEditImages}
+                      folder="products"
+                      max={5}
+                      label="Upload product photos from your laptop or phone (first = main photo)"
+                    />
 
                     {/* Category */}
                     <div>
@@ -1461,9 +1479,6 @@ const Admin = () => {
                   type: 'number', ph: 'e.g. 50' },
                 { key: 'subcategory', label: 'Sub Category',
                   type: 'text', ph: 'e.g. Group 2, Class 10' },
-                { key: 'image_url', label: 'Image URL',
-                  type: 'text',
-                  ph: 'https://... or Google Drive link' },
               ].map((f) => (
                 <div key={f.key}>
                   <label className="text-sm font-medium
@@ -1518,22 +1533,14 @@ const Admin = () => {
                 </div>
               )}
 
-              {/* Image Preview */}
-              {newProduct.image_url && (
-                <div>
-                  <p className="text-sm text-gray-600 mb-1">
-                    Preview:
-                  </p>
-                  <img src={newProduct.image_url}
-                    alt="Preview"
-                    className="w-20 h-20 object-cover rounded-lg
-                               border"
-                    onError={(e: any) => {
-                      e.target.style.display = 'none';
-                    }}
-                  />
-                </div>
-              )}
+              {/* Product Image Upload */}
+              <ImageUploader
+                images={newImages}
+                onChange={setNewImages}
+                folder="products"
+                label="Upload product photos from your laptop or phone (first = main photo)"
+                max={5}
+              />
 
               {/* Category */}
               <div>
