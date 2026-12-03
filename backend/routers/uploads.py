@@ -3,12 +3,24 @@ from fastapi.security import OAuth2PasswordBearer
 from jose import jwt
 from PIL import Image, ImageOps
 import io, os, uuid, requests
+from dotenv import load_dotenv
+
+load_dotenv()
 
 router = APIRouter(prefix="/uploads", tags=["Uploads"])
 
 SECRET_KEY = os.getenv("SECRET_KEY", "ayyanar2024secretkey")
-SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
-SUPABASE_KEY = os.getenv("SUPABASE_SERVICE_KEY", "")
+SUPABASE_URL = (
+    os.getenv("SUPABASE_URL")
+    or os.getenv("VITE_SUPABASE_URL")
+    or ""
+).rstrip("/")
+SUPABASE_KEY = (
+    os.getenv("SUPABASE_SERVICE_KEY")
+    or os.getenv("SUPABASE_ANON_KEY")
+    or os.getenv("SUPABASE_KEY")
+    or ""
+)
 BUCKET = "product-images"
 MAX_MB = 10
 ALLOWED_FOLDERS = {"products", "ads", "categories", "bills"}
@@ -35,7 +47,10 @@ def upload_image(
     admin=Depends(require_admin),
 ):
     if not SUPABASE_URL or not SUPABASE_KEY:
-        raise HTTPException(status_code=500, detail="Storage not configured on server")
+        raise HTTPException(
+            status_code=500,
+            detail="Storage not configured: set SUPABASE_URL and SUPABASE_SERVICE_KEY on Render"
+        )
     if folder not in ALLOWED_FOLDERS:
         raise HTTPException(status_code=400, detail="Invalid folder")
 
@@ -60,6 +75,20 @@ def upload_image(
     except Exception:
         raise HTTPException(status_code=400, detail="This file is not a valid image")
 
+    # Ensure the bucket exists and is public
+    bucket_check = requests.post(
+        f"{SUPABASE_URL}/storage/v1/bucket",
+        headers={
+            "Authorization": f"Bearer {SUPABASE_KEY}",
+            "apikey": SUPABASE_KEY,
+            "Content-Type": "application/json",
+        },
+        json={"name": BUCKET, "public": True},
+        timeout=30,
+    )
+    if bucket_check.status_code not in (200, 201, 400, 409):
+        raise HTTPException(status_code=502, detail="Could not access Supabase Storage bucket")
+
     path = f"{folder}/{uuid.uuid4().hex}.webp"
     r = requests.post(
         f"{SUPABASE_URL}/storage/v1/object/{BUCKET}/{path}",
@@ -67,6 +96,8 @@ def upload_image(
             "Authorization": f"Bearer {SUPABASE_KEY}",
             "apikey": SUPABASE_KEY,
             "Content-Type": "image/webp",
+            "Cache-Control": "public, max-age=31536000",
+            "x-upsert": "true",
         },
         data=data,
         timeout=30,
