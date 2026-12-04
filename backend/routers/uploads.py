@@ -11,6 +11,8 @@ router = APIRouter(prefix="/uploads", tags=["Uploads"])
 
 SECRET_KEY = os.getenv("SECRET_KEY", "ayyanar2024secretkey")
 SUPABASE_URL = (os.getenv("SUPABASE_URL") or "").strip().rstrip("/")
+if SUPABASE_URL.endswith("/rest/v1"):
+    SUPABASE_URL = SUPABASE_URL[:-len("/rest/v1")]
 SUPABASE_KEY = (
     os.getenv("SUPABASE_SERVICE_KEY") or os.getenv("SUPABASE_SECRET_KEY") or ""
 ).strip()
