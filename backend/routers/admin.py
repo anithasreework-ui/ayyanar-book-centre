@@ -91,7 +91,7 @@ def add_product(
     db.add(new_product)
     db.commit()
     db.refresh(new_product)
-    return {"message": "Product added!", "product_id": new_product.id}
+    return {"message": "Product added!", "product_id": new_product.id, "id": new_product.id}
 
 
 @router.put("/products/{product_id}")

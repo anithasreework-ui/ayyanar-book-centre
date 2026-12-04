@@ -510,8 +510,8 @@ const Admin = () => {
       setNewImages([]);
       fetchStats();
       setActiveTab('products');
-    } catch {
-      alert('Failed to add product!');
+    } catch (err: any) {
+      alert(err.response?.data?.detail || 'Failed to add product!');
     }
   };
 
