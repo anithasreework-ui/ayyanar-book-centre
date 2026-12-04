@@ -101,9 +101,35 @@ def health_db():
 
 @app.get("/health/storage")
 def health_storage():
+    configured = bool(uploads.SUPABASE_URL and uploads.SUPABASE_KEY)
+    bucket_status = None
+    bucket_names = []
+
+    if configured:
+        try:
+            response = uploads.requests.get(
+                f"{uploads.SUPABASE_URL}/storage/v1/bucket",
+                headers={
+                    "Authorization": f"Bearer {uploads.SUPABASE_KEY}",
+                    "apikey": uploads.SUPABASE_KEY,
+                },
+                timeout=15,
+            )
+            bucket_status = response.status_code
+            if response.status_code == 200:
+                bucket_names = sorted(
+                    bucket.get("name", "")
+                    for bucket in response.json()
+                    if bucket.get("name")
+                )
+        except Exception:
+            bucket_status = "unreachable"
+
     return {
-        "configured": bool(uploads.SUPABASE_URL and uploads.SUPABASE_KEY),
+        "configured": configured,
         "supabase_url": bool(uploads.SUPABASE_URL),
         "supabase_key": bool(uploads.SUPABASE_KEY),
         "env_names_found": sorted(k for k in os.environ if "SUPA" in k.upper()),
+        "bucket_api_status": bucket_status,
+        "bucket_names": bucket_names,
     }
