@@ -75,19 +75,42 @@ def upload_image(
     except Exception:
         raise HTTPException(status_code=400, detail="This file is not a valid image")
 
-    # Ensure the bucket exists and is public
-    bucket_check = requests.post(
-        f"{SUPABASE_URL}/storage/v1/bucket",
+    # Verify the existing public bucket
+    bucket_check = requests.get(
+        f"{SUPABASE_URL}/storage/v1/bucket/{BUCKET}",
         headers={
             "Authorization": f"Bearer {SUPABASE_KEY}",
             "apikey": SUPABASE_KEY,
-            "Content-Type": "application/json",
         },
-        json={"name": BUCKET, "public": True},
         timeout=30,
     )
-    if bucket_check.status_code not in (200, 201, 400, 409):
-        raise HTTPException(status_code=502, detail="Could not access Supabase Storage bucket")
+
+    if bucket_check.status_code == 404:
+        raise HTTPException(
+            status_code=502,
+            detail="Supabase bucket 'product-images' was not found. Create it and make it public",
+        )
+    if bucket_check.status_code in (401, 403):
+        raise HTTPException(
+            status_code=502,
+            detail="Supabase storage key is not authorized. Use a secret key with Storage permissions",
+        )
+    if bucket_check.status_code != 200:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Could not access Supabase bucket (HTTP {bucket_check.status_code})",
+        )
+
+    try:
+        bucket_info = bucket_check.json()
+    except Exception:
+        bucket_info = {}
+
+    if not bucket_info.get("public"):
+        raise HTTPException(
+            status_code=502,
+            detail="Supabase bucket 'product-images' exists but is not public",
+        )
 
     path = f"{folder}/{uuid.uuid4().hex}.webp"
     r = requests.post(
@@ -103,6 +126,9 @@ def upload_image(
         timeout=30,
     )
     if r.status_code not in (200, 201):
-        raise HTTPException(status_code=502, detail="Storage upload failed")
+        raise HTTPException(
+            status_code=502,
+            detail=f"Supabase upload failed (HTTP {r.status_code}). Check bucket permissions",
+        )
 
     return {"url": f"{SUPABASE_URL}/storage/v1/object/public/{BUCKET}/{path}"}
