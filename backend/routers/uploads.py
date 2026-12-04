@@ -75,49 +75,6 @@ def upload_image(
     except Exception:
         raise HTTPException(status_code=400, detail="This file is not a valid image")
 
-    # Verify the existing public bucket
-    bucket_check = requests.get(
-        f"{SUPABASE_URL}/storage/v1/bucket",
-        headers={
-            "Authorization": f"Bearer {SUPABASE_KEY}",
-            "apikey": SUPABASE_KEY,
-        },
-        timeout=30,
-    )
-
-    if bucket_check.status_code in (401, 403):
-        raise HTTPException(
-            status_code=502,
-            detail="Supabase storage key is not authorized. Use a secret key with Storage permissions",
-        )
-    if bucket_check.status_code != 200:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Could not access Supabase buckets (HTTP {bucket_check.status_code})",
-        )
-
-    try:
-        buckets = bucket_check.json()
-    except Exception:
-        buckets = []
-
-    bucket_info = next(
-        (bucket for bucket in buckets if bucket.get("name") == BUCKET),
-        None,
-    )
-
-    if bucket_info is None:
-        raise HTTPException(
-            status_code=502,
-            detail="Supabase bucket 'product-images' was not found in this project",
-        )
-
-    if not bucket_info.get("public"):
-        raise HTTPException(
-            status_code=502,
-            detail="Supabase bucket 'product-images' exists but is not public",
-        )
-
     path = f"{folder}/{uuid.uuid4().hex}.webp"
     r = requests.post(
         f"{SUPABASE_URL}/storage/v1/object/{BUCKET}/{path}",
@@ -131,10 +88,21 @@ def upload_image(
         data=data,
         timeout=30,
     )
+
+    if r.status_code in (401, 403):
+        raise HTTPException(
+            status_code=502,
+            detail="Supabase storage key is unauthorized or lacks Storage permissions",
+        )
+    if r.status_code == 404:
+        raise HTTPException(
+            status_code=502,
+            detail="Supabase project or bucket 'product-images' was not found. Check SUPABASE_URL and bucket name",
+        )
     if r.status_code not in (200, 201):
         raise HTTPException(
             status_code=502,
-            detail=f"Supabase upload failed (HTTP {r.status_code}). Check bucket permissions",
+            detail=f"Supabase upload failed (HTTP {r.status_code})",
         )
 
     return {"url": f"{SUPABASE_URL}/storage/v1/object/public/{BUCKET}/{path}"}
