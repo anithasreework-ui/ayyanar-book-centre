@@ -78,6 +78,42 @@ const toEmbedUrl = (url: string): string => {
   }
 };
 
+const getFestivalTheme = (date: Date) => {
+  const month = date.getMonth();
+
+  if (month === 0) return {
+    name: 'Pongal & Harvest Festival', emoji: '🌾',
+    heroGradient: 'linear-gradient(160deg, #4a2a08 0%, #8a4b12 60%, #c77d24 100%)',
+    accent: '#ffd56a', snow: false,
+  };
+  if (month === 3) return {
+    name: 'Tamil New Year', emoji: '🌸',
+    heroGradient: 'linear-gradient(160deg, #3d1b5b 0%, #7c2d7b 60%, #d977b5 100%)',
+    accent: '#ffd9a8', snow: false,
+  };
+  if (month === 9) return {
+    name: 'Deepavali', emoji: '🪔',
+    heroGradient: 'linear-gradient(160deg, #3a1a08 0%, #8a3d12 55%, #d97706 100%)',
+    accent: '#ffd166', snow: false,
+  };
+  if (month === 10) return {
+    name: 'Karthigai Deepam', emoji: '🪔',
+    heroGradient: 'linear-gradient(160deg, #2b1708 0%, #7a3216 55%, #c65d21 100%)',
+    accent: '#ffd166', snow: false,
+  };
+  if (month === 11) return {
+    name: 'Christmas Celebration', emoji: '🎄',
+    heroGradient: 'linear-gradient(160deg, #071d35 0%, #123b5d 55%, #9a1f2d 100%)',
+    accent: '#ffffff', snow: true,
+  };
+
+  return {
+    name: 'Ayyanar Book Centre', emoji: '📚',
+    heroGradient: 'linear-gradient(160deg, #0f2d1a 0%, #1a4a2e 60%, #2d6b45 100%)',
+    accent: '#d4a853', snow: false,
+  };
+};
+
 const Home = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -124,13 +160,15 @@ const Home = () => {
     return () => clearInterval(t);
   }, [imageAds.length]);
 
+  const festivalTheme = getFestivalTheme(new Date());
+
   return (
     <div style={{ background: '#faf9f7', minHeight: '100vh',
       fontFamily: "'Georgia', 'Times New Roman', serif" }}>
 
       {/* ===== HERO ===== */}
       <div style={{
-        background: 'linear-gradient(160deg, #0f2d1a 0%, #1a4a2e 60%, #2d6b45 100%)',
+        background: festivalTheme.heroGradient,
         position: 'relative', overflow: 'hidden',
         padding: '60px 24px 80px',
       }}>
@@ -170,18 +208,16 @@ const Home = () => {
 
             <div style={{ textAlign: 'center' }}>
               <div style={{
-                display: 'inline-block',
-                background: 'rgba(212,168,83,0.15)',
-                border: '1px solid rgba(212,168,83,0.3)',
-                borderRadius: '4px',
-                padding: '4px 14px',
-                marginBottom: '10px',
+                display: 'inline-flex', alignItems: 'center', gap: '7px',
+                background: 'rgba(255,255,255,0.12)',
+                border: `1px solid ${festivalTheme.accent}55`,
+                borderRadius: '999px', padding: '5px 12px',
+                marginBottom: '10px', color: festivalTheme.accent,
+                fontFamily: 'sans-serif', fontSize: '12px', fontWeight: 700,
+                letterSpacing: '0.5px',
               }}>
-                <span style={{ color: '#d4a853', fontSize: '11px',
-                  letterSpacing: '3px', fontFamily: 'sans-serif',
-                  textTransform: 'uppercase' }}>
-                  Est. 1985 · Dindigul, Tamil Nadu
-                </span>
+                <span>{festivalTheme.emoji}</span>
+                <span>{festivalTheme.name}</span>
               </div>
 
               <h1 style={{
@@ -276,6 +312,23 @@ const Home = () => {
             </button>
           </div>
         </div>
+
+        {festivalTheme.snow && (
+          <div aria-hidden="true" style={{
+            position: 'absolute', inset: 0, zIndex: 2,
+            pointerEvents: 'none', overflow: 'hidden',
+          }}>
+            {[...Array(36)].map((_, i) => (
+              <span key={i} className="festival-snowflake" style={{
+                left: `${(i * 29) % 100}%`,
+                animationDuration: `${7 + (i % 8)}s`,
+                animationDelay: `${-(i % 11)}s`,
+                fontSize: `${8 + (i % 5) * 2}px`,
+                opacity: 0.35 + (i % 5) * 0.12,
+              }}>❄</span>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* ===== IMAGE ADS ===== */}
@@ -988,6 +1041,23 @@ const Home = () => {
       </footer>
 
       <style>{`
+        .festival-snowflake {
+          position: absolute;
+          top: -30px;
+          color: #ffffff;
+          user-select: none;
+          animation-name: festivalSnowFall;
+          animation-timing-function: linear;
+          animation-iteration-count: infinite;
+        }
+        @keyframes festivalSnowFall {
+          0% { transform: translateY(-30px) translateX(0) rotate(0deg); }
+          50% { transform: translateY(45vh) translateX(18px) rotate(180deg); }
+          100% { transform: translateY(110vh) translateX(-12px) rotate(360deg); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .festival-snowflake { animation: none; display: none; }
+        }
         @keyframes shimmer {
           0% { background-position: -200% 0; }
           100% { background-position: 200% 0; }
