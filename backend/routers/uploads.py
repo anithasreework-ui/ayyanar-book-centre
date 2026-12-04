@@ -10,19 +10,11 @@ load_dotenv()
 router = APIRouter(prefix="/uploads", tags=["Uploads"])
 
 SECRET_KEY = os.getenv("SECRET_KEY", "ayyanar2024secretkey")
-SUPABASE_URL = (
-    os.getenv("SUPABASE_URL")
-    or os.getenv("VITE_SUPABASE_URL")
-    or ""
-).rstrip("/")
+SUPABASE_URL = (os.getenv("SUPABASE_URL") or "").strip().rstrip("/")
 SUPABASE_KEY = (
-    os.getenv("SUPABASE_SERVICE_KEY")
-    or os.getenv("SUPABASE_SECRET_KEY")
-    or os.getenv("SUPABASE_ANON_KEY")
-    or os.getenv("SUPABASE_KEY")
-    or ""
-)
-BUCKET = "product-images"
+    os.getenv("SUPABASE_SERVICE_KEY") or os.getenv("SUPABASE_SECRET_KEY") or ""
+).strip()
+BUCKET = os.getenv("STORAGE_BUCKET", "product-images").strip()
 MAX_MB = 10
 ALLOWED_FOLDERS = {"products", "ads", "categories", "bills"}
 
@@ -116,3 +108,34 @@ def upload_image(
         )
 
     return {"url": f"{SUPABASE_URL}/storage/v1/object/public/{BUCKET}/{path}"}
+
+
+@router.get("/status")
+def storage_status():
+    info = {
+        "configured": bool(SUPABASE_URL and SUPABASE_KEY),
+        "url_host": SUPABASE_URL.replace("https://", "") if SUPABASE_URL else None,
+        "bucket_expected": BUCKET,
+        "env_names_found": sorted(k for k in os.environ if "SUPA" in k.upper()),
+    }
+    if not (SUPABASE_URL and SUPABASE_KEY):
+        return info
+    try:
+        r = requests.get(
+            f"{SUPABASE_URL}/storage/v1/bucket",
+            headers={
+                "apikey": SUPABASE_KEY,
+                "Authorization": f"Bearer {SUPABASE_KEY}",
+            },
+            timeout=15,
+        )
+        info["storage_http_status"] = r.status_code
+        if r.status_code == 200:
+            names = [b.get("name") or b.get("id") for b in r.json()]
+            info["bucket_names"] = names
+            info["bucket_found"] = BUCKET in names
+        else:
+            info["storage_message"] = r.text[:200]
+    except Exception as e:
+        info["storage_error"] = str(e)[:200]
+    return info
