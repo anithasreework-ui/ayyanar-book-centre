@@ -19,6 +19,15 @@ from routers import (
 logger = logging.getLogger("uvicorn.error")
 try:
     models.Base.metadata.create_all(bind=engine)
+    with engine.begin() as conn:
+        conn.execute(text("""
+            CREATE TABLE IF NOT EXISTS product_images (
+                id SERIAL PRIMARY KEY,
+                product_id INTEGER NOT NULL,
+                url VARCHAR(1000) NOT NULL,
+                sort_order INTEGER NOT NULL DEFAULT 0
+            )
+        """))
 except Exception as e:
     logger.error(f"Database not reachable at startup: {e}")
 
