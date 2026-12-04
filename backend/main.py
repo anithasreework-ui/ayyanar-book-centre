@@ -1,5 +1,6 @@
 import logging
 from sqlalchemy import text
+import os
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -104,4 +105,5 @@ def health_storage():
         "configured": bool(uploads.SUPABASE_URL and uploads.SUPABASE_KEY),
         "supabase_url": bool(uploads.SUPABASE_URL),
         "supabase_key": bool(uploads.SUPABASE_KEY),
+        "env_names_found": sorted(k for k in os.environ if "SUPA" in k.upper()),
     }
