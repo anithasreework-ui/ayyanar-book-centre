@@ -77,7 +77,7 @@ def upload_image(
 
     # Verify the existing public bucket
     bucket_check = requests.get(
-        f"{SUPABASE_URL}/storage/v1/bucket/{BUCKET}",
+        f"{SUPABASE_URL}/storage/v1/bucket",
         headers={
             "Authorization": f"Bearer {SUPABASE_KEY}",
             "apikey": SUPABASE_KEY,
@@ -85,11 +85,6 @@ def upload_image(
         timeout=30,
     )
 
-    if bucket_check.status_code == 404:
-        raise HTTPException(
-            status_code=502,
-            detail="Supabase bucket 'product-images' was not found. Create it and make it public",
-        )
     if bucket_check.status_code in (401, 403):
         raise HTTPException(
             status_code=502,
@@ -98,13 +93,24 @@ def upload_image(
     if bucket_check.status_code != 200:
         raise HTTPException(
             status_code=502,
-            detail=f"Could not access Supabase bucket (HTTP {bucket_check.status_code})",
+            detail=f"Could not access Supabase buckets (HTTP {bucket_check.status_code})",
         )
 
     try:
-        bucket_info = bucket_check.json()
+        buckets = bucket_check.json()
     except Exception:
-        bucket_info = {}
+        buckets = []
+
+    bucket_info = next(
+        (bucket for bucket in buckets if bucket.get("name") == BUCKET),
+        None,
+    )
+
+    if bucket_info is None:
+        raise HTTPException(
+            status_code=502,
+            detail="Supabase bucket 'product-images' was not found in this project",
+        )
 
     if not bucket_info.get("public"):
         raise HTTPException(
