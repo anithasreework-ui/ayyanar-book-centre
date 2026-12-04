@@ -17,6 +17,7 @@ SUPABASE_URL = (
 ).rstrip("/")
 SUPABASE_KEY = (
     os.getenv("SUPABASE_SERVICE_KEY")
+    or os.getenv("SUPABASE_SECRET_KEY")
     or os.getenv("SUPABASE_ANON_KEY")
     or os.getenv("SUPABASE_KEY")
     or ""
@@ -38,6 +39,17 @@ def require_admin(token: str = Depends(oauth2_scheme)):
     if payload.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Admin access only!")
     return payload
+
+
+def supabase_headers(content_type: str = None):
+    headers = {
+        "apikey": SUPABASE_KEY,
+    }
+    if SUPABASE_KEY.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {SUPABASE_KEY}"
+    if content_type:
+        headers["Content-Type"] = content_type
+    return headers
 
 
 @router.post("/image")
@@ -79,9 +91,7 @@ def upload_image(
     r = requests.post(
         f"{SUPABASE_URL}/storage/v1/object/{BUCKET}/{path}",
         headers={
-            "Authorization": f"Bearer {SUPABASE_KEY}",
-            "apikey": SUPABASE_KEY,
-            "Content-Type": "image/webp",
+            **supabase_headers("image/webp"),
             "Cache-Control": "public, max-age=31536000",
             "x-upsert": "true",
         },

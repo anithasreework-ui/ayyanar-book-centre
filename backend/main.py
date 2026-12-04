@@ -109,10 +109,7 @@ def health_storage():
         try:
             response = uploads.requests.get(
                 f"{uploads.SUPABASE_URL}/storage/v1/bucket",
-                headers={
-                    "Authorization": f"Bearer {uploads.SUPABASE_KEY}",
-                    "apikey": uploads.SUPABASE_KEY,
-                },
+                headers=uploads.supabase_headers(),
                 timeout=15,
             )
             bucket_status = response.status_code
