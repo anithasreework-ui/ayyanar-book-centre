@@ -4,6 +4,7 @@ from database import get_db
 from jose import jwt
 from fastapi.security import OAuth2PasswordBearer
 import models, schemas, os
+import datetime
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
 SECRET_KEY = os.getenv("SECRET_KEY", "ayyanar2024secretkey")
@@ -110,8 +111,8 @@ def update_product(
     for key, value in data.items():
         if hasattr(product, key):
             setattr(product, key, value)
-        product.last_updated_by = admin.name
-        product.last_updated_at = datetime.datetime.utcnow()
+    product.last_updated_by = admin.name
+    product.last_updated_at = datetime.datetime.utcnow()
     db.commit()
     return {"message": f"Product #{product_id} updated!"}
 

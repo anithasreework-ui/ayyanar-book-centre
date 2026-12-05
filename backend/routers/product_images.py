@@ -8,8 +8,21 @@ router = APIRouter(prefix="/product-images", tags=["Product Images"])
 MAX_IMAGES = 6
 
 
+def ensure_product_images_table(db: Session):
+    db.execute(text("""
+        CREATE TABLE IF NOT EXISTS product_images (
+            id SERIAL PRIMARY KEY,
+            product_id INTEGER NOT NULL,
+            url VARCHAR(1000) NOT NULL,
+            sort_order INTEGER NOT NULL DEFAULT 0
+        )
+    """))
+    db.commit()
+
+
 @router.get("/{product_id}")
 def get_images(product_id: int, db: Session = Depends(get_db)):
+    ensure_product_images_table(db)
     rows = db.execute(
         text("SELECT url FROM product_images WHERE product_id = :pid "
              "ORDER BY sort_order, id"),
@@ -33,6 +46,7 @@ def set_images(
     db: Session = Depends(get_db),
     admin=Depends(require_admin),
 ):
+    ensure_product_images_table(db)  # Ensure the table exists
     urls = [
         u for u in (data.get("images") or [])
         if isinstance(u, str) and u.startswith("http")

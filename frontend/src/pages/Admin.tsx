@@ -68,8 +68,8 @@ const DiscountRow = ({
       setSaved(true);
       onSaved();
       setTimeout(() => setSaved(false), 2000);
-    } catch {
-      alert('Save failed!');
+    } catch (err: any) {
+      alert(err.response?.data?.detail || err.message || 'Update failed!');
     } finally {
       setSaving(false);
     }
@@ -511,7 +511,7 @@ const Admin = () => {
       fetchStats();
       setActiveTab('products');
     } catch (err: any) {
-      alert(err.response?.data?.detail || 'Failed to add product!');
+      alert(err.response?.data?.detail || err.message || 'Failed to add product!');
     }
   };
 
@@ -550,8 +550,8 @@ const Admin = () => {
       alert('✅ Product updated!');
       setEditProduct(null);
       fetchStats();
-    } catch {
-      alert('Update failed!');
+    } catch (err: any) {
+      alert(err.response?.data?.detail || err.message || 'Update failed!');
     }
   };
 
