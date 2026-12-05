@@ -80,6 +80,86 @@ const toEmbedUrl = (url: string): string => {
 
 const getFestivalTheme = (date: Date) => {
   const month = date.getMonth();
+  const day = date.getDate();
+
+  const exactThemes: Record<string, {
+    name: string; emoji: string; heroGradient: string;
+    accent: string; snow: boolean;
+  }> = {
+    '0-1': {
+      name: 'Happy New Year', emoji: '🎉',
+      heroGradient: 'linear-gradient(160deg, #31125f 0%, #7834a8 55%, #e85d75 100%)',
+      accent: '#fff0a8', snow: false,
+    },
+    '0-16': {
+      name: 'Thiruvalluvar Day', emoji: '📜',
+      heroGradient: 'linear-gradient(160deg, #3a1a08 0%, #76523a 55%, #c49a69 100%)',
+      accent: '#ffe6aa', snow: false,
+    },
+    '0-17': {
+      name: 'Uzhavar Thirunal', emoji: '🌾',
+      heroGradient: 'linear-gradient(160deg, #4a2a08 0%, #8a4b12 60%, #c77d24 100%)',
+      accent: '#ffd56a', snow: false,
+    },
+    '0-26': {
+      name: 'Republic Day', emoji: '🇮🇳',
+      heroGradient: 'linear-gradient(160deg, #b45309 0%, #ffffff 50%, #166534 100%)',
+      accent: '#1e3a8a', snow: false,
+    },
+    '2-6': {
+      name: 'Maha Shivaratri', emoji: '🔱',
+      heroGradient: 'linear-gradient(160deg, #171a36 0%, #34508f 55%, #c6a15b 100%)',
+      accent: '#e5e7eb', snow: false,
+    },
+    '2-10': {
+      name: 'Eid al-Fitr', emoji: '🌙',
+      heroGradient: 'linear-gradient(160deg, #12372a 0%, #1f7a5a 55%, #a7d7bd 100%)',
+      accent: '#fff5c2', snow: false,
+    },
+    '2-22': {
+      name: 'Holi', emoji: '🎨',
+      heroGradient: 'linear-gradient(135deg, #7c3aed 0%, #ec4899 35%, #f97316 68%, #22c55e 100%)',
+      accent: '#ffffff', snow: false,
+    },
+    '7-15': {
+      name: 'Independence Day', emoji: '🇮🇳',
+      heroGradient: 'linear-gradient(160deg, #c2410c 0%, #f5f5f4 50%, #166534 100%)',
+      accent: '#1e3a8a', snow: false,
+    },
+    '7-17': {
+      name: 'Raksha Bandhan', emoji: '🎀',
+      heroGradient: 'linear-gradient(160deg, #831843 0%, #d9467a 55%, #f7b2ca 100%)',
+      accent: '#fff1f2', snow: false,
+    },
+    '7-25': {
+      name: 'Krishna Jayanthi', emoji: '🦚',
+      heroGradient: 'linear-gradient(160deg, #172554 0%, #1d4ed8 55%, #60a5fa 100%)',
+      accent: '#fef3c7', snow: false,
+    },
+    '8-4': {
+      name: 'Vinayagar Chathurthi', emoji: '🐘',
+      heroGradient: 'linear-gradient(160deg, #7c2d12 0%, #c2410c 55%, #f59e0b 100%)',
+      accent: '#fff7d6', snow: false,
+    },
+    '9-8': {
+      name: 'Ayudha Pooja', emoji: '🪔',
+      heroGradient: 'linear-gradient(160deg, #3a1a08 0%, #8a3d12 55%, #d97706 100%)',
+      accent: '#ffd166', snow: false,
+    },
+    '9-9': {
+      name: 'Vijayadasami', emoji: '🏹',
+      heroGradient: 'linear-gradient(160deg, #4c1d95 0%, #9333ea 55%, #f59e0b 100%)',
+      accent: '#fff7d6', snow: false,
+    },
+    '10-14': {
+      name: "Children's Day", emoji: '🧸',
+      heroGradient: 'linear-gradient(160deg, #075985 0%, #0ea5e9 55%, #f59e0b 100%)',
+      accent: '#fff7d6', snow: false,
+    },
+  };
+
+  const exact = exactThemes[`${month}-${day}`];
+  if (exact) return exact;
 
   if (month === 0) return {
     name: 'Pongal & Harvest Festival', emoji: '🌾',
